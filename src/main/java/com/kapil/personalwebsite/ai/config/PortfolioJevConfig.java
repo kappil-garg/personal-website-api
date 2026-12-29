@@ -24,7 +24,11 @@ import java.time.Duration;
 @ConditionalOnProperty(prefix = "app.features.jev", name = "enabled", havingValue = "true")
 public class PortfolioJevConfig {
 
-    @Bean(name = "jevTaskExecutor")
+    /**
+     * Bounded executor dedicated to Jev relevance checks to prevent blocking the default applicationTaskExecutor.
+     * pring Boot still creates its applicationTaskExecutor for unqualified @Async work such as vector index rebuilds.
+     */
+    @Bean(name = "jevTaskExecutor", defaultCandidate = false)
     public TaskExecutor jevTaskExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(4);

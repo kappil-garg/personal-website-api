@@ -12,6 +12,7 @@ import org.springframework.web.client.RestTemplate;
 import java.net.URI;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.IntStream;
 
 /**
@@ -87,11 +88,16 @@ public class JevPortfolioChunkRelevanceService implements PortfolioChunkRelevanc
         List<CompletableFuture<ScoredDocument>> decisionTasks = new ArrayList<>(candidates.size());
         IntStream.range(0, candidates.size()).forEach(index -> {
             Document candidate = candidates.get(index);
-            decisionTasks.add(CompletableFuture
-                    .supplyAsync(() -> decide(query, candidate, index), taskExecutor)
-                    .handle((decision, failure) -> failure == null
-                            ? decision
-                            : failedDecision(candidate, index, failure)));
+            try {
+                decisionTasks.add(CompletableFuture
+                        .supplyAsync(() -> decide(query, candidate, index), taskExecutor)
+                        .handle((decision, failure) -> failure == null
+                                ? decision
+                                : failedDecision(candidate, index, failure)));
+            } catch (RejectedExecutionException ex) {
+                // A saturated executor rejects the submission before handle(...) is attached.
+                decisionTasks.add(CompletableFuture.completedFuture(failedDecision(candidate, index, ex)));
+            }
         });
         List<ScoredDocument> decisions = decisionTasks.stream()
                 .map(CompletableFuture::join)
