@@ -6,8 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
-import org.springframework.http.*;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
 
 import java.net.URI;
 import java.util.*;
@@ -27,7 +27,7 @@ public class JevPortfolioChunkRelevanceService implements PortfolioChunkRelevanc
 
     private static final String RELEVANCE_QUESTION = "relevance";
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final String apiUrl;
     private final String apiKey;
     private final String model;
@@ -36,14 +36,14 @@ public class JevPortfolioChunkRelevanceService implements PortfolioChunkRelevanc
     private final TaskExecutor taskExecutor;
 
     public JevPortfolioChunkRelevanceService(
-            RestTemplate restTemplate,
+            RestClient restClient,
             String apiUrl,
             String apiKey,
             String model,
             double relevanceThreshold,
             boolean logDecisions,
             @Qualifier("jevTaskExecutor") TaskExecutor taskExecutor) {
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.apiUrl = validateApiUrl(apiUrl);
         this.apiKey = apiKey;
         this.model = model;
@@ -142,18 +142,16 @@ public class JevPortfolioChunkRelevanceService implements PortfolioChunkRelevanc
     private ScoredDocument decide(String query, Document document, int originalIndex) {
         try {
             Map<String, Object> requestBody = getStringObjectMap(query, document);
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.setBearerAuth(apiKey);
-            ResponseEntity<JevResponse> response = restTemplate.exchange(
-                    apiUrl,
-                    HttpMethod.POST,
-                    new HttpEntity<>(requestBody, headers),
-                    JevResponse.class
-            );
-            JevAnswer answer = response.getBody() == null || response.getBody().answers() == null
+            JevResponse response = restClient.post()
+                    .uri(apiUrl)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .headers(headers -> headers.setBearerAuth(apiKey))
+                    .body(requestBody)
+                    .retrieve()
+                    .body(JevResponse.class);
+            JevAnswer answer = response == null || response.answers() == null
                     ? null
-                    : response.getBody().answers().get(RELEVANCE_QUESTION);
+                    : response.answers().get(RELEVANCE_QUESTION);
             if (answer == null || answer.noul() == null || answer.noul() < 0 || answer.noul() > 1) {
                 LOGGER.warn("Jev returned no valid relevance decision; preserving the vector result");
                 return new ScoredDocument(document, 0, originalIndex, false);
