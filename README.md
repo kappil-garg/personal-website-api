@@ -3,7 +3,7 @@
 &nbsp;
 [![Live Website](https://img.shields.io/badge/Live-Website-teal?logo=google-chrome)](https://kappilgarg.dev/)
 
-Spring Boot 3.5 / Java 21 REST API backend powering a personal portfolio website with optional AI capabilities.
+Spring Boot 4.2 / Java 21 REST API backend powering a personal portfolio website with optional AI capabilities.
 
 ---
 

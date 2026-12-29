@@ -22,7 +22,8 @@ public class ForwardedHeaderConfig {
     @Bean
     public FilterRegistrationBean<ForwardedHeaderFilter> forwardedHeaderFilter() {
         FilterRegistrationBean<ForwardedHeaderFilter> registrationBean = new FilterRegistrationBean<>();
-        ForwardedHeaderFilter filter = new ForwardedHeaderFilter();
+        // Framework 7.1 requires choosing X-Forwarded-* (false) or RFC 7239 Forwarded (true).
+        ForwardedHeaderFilter filter = new ForwardedHeaderFilter(false);
         registrationBean.setFilter(filter);
         registrationBean.setOrder(Ordered.HIGHEST_PRECEDENCE);
         registrationBean.addUrlPatterns("/*");

@@ -5,12 +5,12 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration;
 import org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.web.client.RestClient;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -23,7 +23,7 @@ class PortfolioJevConfigTest {
             .withConfiguration(AutoConfigurations.of(
                     TaskExecutionAutoConfiguration.class, TaskSchedulingAutoConfiguration.class))
             .withUserConfiguration(AsyncTestConfig.class, PortfolioJevConfig.class)
-            .withBean(RestTemplateBuilder.class, RestTemplateBuilder::new)
+            .withBean(RestClient.Builder.class, RestClient::builder)
             .withPropertyValues(
                     "app.features.jev.enabled=true",
                     "app.features.jev.api-url=https://api.typesafe.ai/v1/systemone",

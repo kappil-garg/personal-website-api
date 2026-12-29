@@ -1,6 +1,6 @@
 package com.kapil.personalwebsite.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.kapil.personalwebsite.ai.dto.PortfolioChatRequest;
 import com.kapil.personalwebsite.ai.dto.PortfolioChatResponse;
 import com.kapil.personalwebsite.ai.portfolio.PortfolioChatService;
@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 class AiChatControllerTest {
 
-    private final ObjectMapper OBJECT_MAPPER = new ObjectMapper().findAndRegisterModules();
+    private final JsonMapper JSON_MAPPER = JsonMapper.builder().findAndAddModules().build();
 
     private MockMvc mockMvc;
     @Mock
@@ -57,7 +57,7 @@ class AiChatControllerTest {
         when(portfolioChatService.chat(any(PortfolioChatRequest.class))).thenReturn(responseData);
         mockMvc.perform(post("/ai/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(OBJECT_MAPPER.writeValueAsString(request)))
+                        .content(JSON_MAPPER.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.success").value(true))
@@ -71,7 +71,7 @@ class AiChatControllerTest {
         PortfolioChatRequest request = new PortfolioChatRequest("   ", null);
         mockMvc.perform(post("/ai/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(OBJECT_MAPPER.writeValueAsString(request)))
+                        .content(JSON_MAPPER.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
     }
 
@@ -92,7 +92,7 @@ class AiChatControllerTest {
         PortfolioChatRequest request = new PortfolioChatRequest(longMessage, null);
         mockMvc.perform(post("/ai/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(OBJECT_MAPPER.writeValueAsString(request)))
+                        .content(JSON_MAPPER.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
     }
 

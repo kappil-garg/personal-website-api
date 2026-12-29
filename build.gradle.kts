@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.springframework.boot") version "3.5.6"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -26,18 +26,20 @@ repositories {
 
 dependencies {
 
-    implementation(platform("org.springframework.ai:spring-ai-bom:1.1.2"))
+    implementation(platform("org.springframework.ai:spring-ai-bom:2.1.1"))
     implementation("org.springframework.ai:spring-ai-starter-model-google-genai")
     implementation("org.springframework.ai:spring-ai-starter-model-google-genai-embedding")
+    // Manual PgVectorStore wiring uses a custom DataSource, not spring.datasource auto-config.
     implementation("org.springframework.ai:spring-ai-pgvector-store")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("com.zaxxer:HikariCP")
-    implementation("org.springframework:spring-jdbc")
     runtimeOnly("org.postgresql:postgresql")
 
     implementation("org.springframework.boot:spring-boot-starter-cache")
     implementation("com.github.ben-manes.caffeine:caffeine")
 
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-restclient")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -51,7 +53,8 @@ dependencies {
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testImplementation("org.springframework.security:spring-security-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-security-test")
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
@@ -60,16 +63,8 @@ dependencies {
 configurations.configureEach {
     resolutionStrategy.eachDependency {
         when {
-            requested.group == "org.apache.tomcat.embed" ->
-                useVersion("11.0.18")
             requested.group == "com.google.protobuf" ->
                 useVersion("4.28.2")
-            requested.group == "com.fasterxml.jackson.core" && requested.name == "jackson-core" ->
-                useVersion("2.21.1")
-            requested.group == "ch.qos.logback" ->
-                useVersion("1.5.25")
-            requested.group == "org.assertj" && requested.name == "assertj-core" ->
-                useVersion("3.27.7")
         }
     }
 }

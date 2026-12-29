@@ -9,10 +9,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.*;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
 
@@ -29,17 +30,17 @@ public class HttpApiEmailService implements EmailService {
     private final String apiKey;
     private final String apiUrl;
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final HttpEmailRequestBuilder requestBuilder;
 
     public HttpApiEmailService(@Value("${email.http-api.api-key}") String apiKey,
                                @Value("${email.http-api.url}") String apiUrl,
                                @Value("${email.http-api.provider}") String provider,
-                               RestTemplate restTemplate,
+                               RestClient restClient,
                                HttpEmailRequestBuilderFactory requestBuilderFactory) {
         this.apiKey = apiKey;
         this.apiUrl = apiUrl;
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         String resolvedProvider = provider == null || provider.isBlank() ? HttpEmailProvider.BREVO : provider;
         this.requestBuilder = requestBuilderFactory.get(resolvedProvider);
     }
@@ -50,11 +51,8 @@ public class HttpApiEmailService implements EmailService {
             throw new EmailServiceException("HTTP API key is not configured");
         }
         try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("api-key", apiKey);
             Map<String, Object> requestBody = requestBuilder.buildRequestBody(toEmail, fromEmail, subject, body);
-            ResponseEntity<Map<String, Object>> response = sendEmailRequest(requestBody, headers);
+            ResponseEntity<Map<String, Object>> response = sendEmailRequest(requestBody);
             if (!response.getStatusCode().is2xxSuccessful()) {
                 LOGGER.warn("HTTP API returned non-2xx status: {}", response.getStatusCode());
                 throw new EmailServiceException("Email sending failed with status: " + response.getStatusCode());
@@ -70,14 +68,18 @@ public class HttpApiEmailService implements EmailService {
      * Sends the email request to the HTTP API.
      *
      * @param requestBody the request body map
-     * @param headers     the HTTP headers
      * @return the response entity
      */
-    private ResponseEntity<Map<String, Object>> sendEmailRequest(Map<String, Object> requestBody, HttpHeaders headers) {
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
+    private ResponseEntity<Map<String, Object>> sendEmailRequest(Map<String, Object> requestBody) {
         ParameterizedTypeReference<Map<String, Object>> responseType = new ParameterizedTypeReference<>() {
         };
-        return restTemplate.exchange(apiUrl, HttpMethod.POST, request, responseType);
+        return restClient.post()
+                .uri(apiUrl)
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("api-key", apiKey)
+                .body(requestBody)
+                .retrieve()
+                .toEntity(responseType);
     }
 
 }

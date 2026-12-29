@@ -7,7 +7,7 @@ import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -24,13 +24,14 @@ class JevPortfolioChunkRelevanceServiceTest {
     private final Document second = new Document("second chunk");
     private final Document third = new Document("third chunk");
 
-    private RestTemplate restTemplate;
+    private RestClient restClient;
     private MockRestServiceServer server;
 
     @BeforeEach
     void setUp() {
-        restTemplate = new RestTemplate();
-        server = MockRestServiceServer.bindTo(restTemplate).build();
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+        restClient = builder.build();
     }
 
     @Test
@@ -63,7 +64,7 @@ class JevPortfolioChunkRelevanceServiceTest {
     }
 
     private JevPortfolioChunkRelevanceService createService(TaskExecutor executor) {
-        return new JevPortfolioChunkRelevanceService(restTemplate, API_URL, "test-key", "jev-latest",
+        return new JevPortfolioChunkRelevanceService(restClient, API_URL, "test-key", "jev-latest",
                 0.6, false, executor);
     }
 
